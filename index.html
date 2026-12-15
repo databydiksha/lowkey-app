@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffe14d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="LowKey">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>LowKey</title>
+<meta name="claude:search" content="A clickable phone-style prototype of LowKey, an app where friends enter secret budgets before making group plans so the plan fits everyone without anyone admitting they are short on money. You create a plan, lock a private budget, see the group limit, vote on places under that limit, split the bill, view a monthly overspending report and a venue-side demand view. Bright yellow and black design with a phone mock-up beside a scene list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sun:#ffe14d;--ink:#141414;--tom:#ff4d2e;--paper:#ffffff;--soft:#f4f1e6;--mute:#5d5a52;--line:#e4dfcf;--ok:#1d9a5b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,"DM Sans",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,72px);align-items:start}
+.side h1{font-size:clamp(44px,7vw,84px);letter-spacing:-.02em}
+.side .lead{font-size:clamp(18px,2vw,22px);max-width:30ch;margin:14px 0 28px}
+.scenes{display:grid;gap:8px;max-width:420px}
+.scenes button{display:flex;gap:14px;align-items:center;text-align:left;background:transparent;border:2px solid var(--ink);border-radius:14px;padding:10px 14px;min-height:48px;font-weight:500}
+.scenes button b{font-family:Unbounded,sans-serif;font-size:13px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--sun);flex:none}
+.scenes button.on{background:var(--ink);color:var(--sun)}
+.scenes button.on b{background:var(--sun);color:var(--ink)}
+.how{margin-top:28px;max-width:420px;background:var(--ink);color:var(--paper);border-radius:20px;padding:20px}
+.how h3{font-size:16px;color:var(--sun);margin-bottom:8px}
+.how p{margin:0;font-size:15px}
+.note{font-size:13px;margin-top:16px;color:#3b3824}
+.reset{margin-top:10px;background:none;border:0;text-decoration:underline;padding:8px 0;font-size:14px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.side{order:2}.phone-col{order:1;justify-self:center}.side .lead{max-width:none}}
+</style>
+
+<div class="wrap">
+<section class="side">
+<h1>LowKey</h1>
+<p class="lead">Plans with friends, without anyone having to say “I can’t afford it.”</p>
+<nav class="scenes" id="scenes" aria-label="Demo scenes"></nav>
+<div class="how">
+<h3>How the budget stays secret</h3>
+<p>Each friend types a private limit. LowKey shows only the group’s safe range, rounded down to the nearest ₹50, so nobody can tell whose number set it. Individual numbers are deleted once the plan locks.</p>
+</div>
+<button class="reset" id="reset">Reset demo</button>
+<p class="note">Prototype for CIA-4, Digital Product Management. Names, places, prices and figures are sample data.</p>
+</section>
+
+<style>
+.phone-col{position:sticky;top:20px}
+.phone{width:min(390px,calc(100vw - 32px));height:min(800px,calc(100vh - 40px));min-height:640px;background:var(--paper);border:10px solid var(--ink);border-radius:48px;overflow:hidden;display:flex;flex-direction:column;box-shadow:14px 14px 0 var(--ink);position:relative}
+.notch{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:13px;font-weight:700;flex:none}
+.notch i{width:90px;height:22px;background:var(--ink);border-radius:0 0 14px 14px;margin-top:-10px}
+.screen{flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);flex:none;background:var(--paper)}
+.tabs button{background:none;border:0;padding:10px 0 14px;font-size:13px;font-weight:700;color:var(--mute);min-height:52px}
+.tabs button.on{color:var(--ink)}
+.tabs button.on::before{content:"";display:block;width:24px;height:4px;border-radius:4px;background:var(--tom);margin:0 auto 6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h2{font-size:22px}
+.back{background:var(--soft);border:0;border-radius:50%;width:40px;height:40px;font-size:20px;flex:none}
+.card{background:var(--soft);border-radius:20px;padding:16px}
+.card.dark{background:var(--ink);color:var(--paper)}
+.card.sun{background:var(--sun)}
+.label{font-size:13px;color:var(--mute);font-weight:500}
+.dark .label{color:#c9c4b3}
+.big{font-family:Unbounded,sans-serif;font-size:40px;line-height:1;letter-spacing:-.02em}
+.cta{background:var(--ink);color:var(--sun);border:0;border-radius:16px;padding:16px;font-weight:700;font-size:17px;width:100%;min-height:54px}
+.cta.alt{background:var(--tom);color:var(--paper)}
+.cta:disabled{opacity:.4;cursor:default}
+.ghost{background:none;border:2px solid var(--ink);border-radius:16px;padding:12px;font-weight:700;width:100%;min-height:48px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--ink);background:var(--paper);border-radius:999px;padding:8px 14px;font-weight:500;min-height:44px}
+.chip.on{background:var(--ink);color:var(--sun)}
+.field{display:grid;gap:6px}
+.field input[type=text]{font:inherit;font-size:16px;border:2px solid var(--ink);border-radius:14px;padding:12px 14px;background:var(--paper);color:var(--ink)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink);flex:none;border:2px solid var(--ink)}
+.row{display:flex;align-items:center;gap:12px}
+.row .grow{flex:1}
+.plan{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:18px;padding:14px;border:0;text-align:left;width:100%}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:var(--paper);white-space:nowrap}
+.pill.wait{background:#ffe7e1;color:#b32a10}
+.pill.done{background:#dff5e8;color:#11663b}
+.stack-av{display:flex}
+.stack-av .av{width:30px;height:30px;font-size:12px;margin-left:-8px}
+.stack-av .av:first-child{margin-left:0}
+.slider{width:100%;accent-color:var(--tom);height:44px}
+.lockart{display:grid;place-items:center;padding:6px 0}
+.squad{display:grid;gap:10px}
+.squad .row span:last-child{font-size:13px;font-weight:700}
+.reveal{background:var(--ink);color:var(--sun);border-radius:28px;padding:26px 20px;text-align:center}
+.reveal .big{font-size:56px;margin:8px 0}
+.venue{background:var(--soft);border-radius:20px;padding:14px;display:grid;gap:8px}
+.venue .art{height:118px;border-radius:14px;position:relative;overflow:hidden;background:#ddd center/cover no-repeat}
+.venue{cursor:pointer;border:0;text-align:left;width:100%;font:inherit;color:inherit}
+.thumb{width:56px;height:56px;border-radius:14px;background:#ddd center/cover no-repeat;flex:none}
+.hero{height:150px;border-radius:20px;background:#ddd center/cover no-repeat;position:relative;overflow:hidden}
+.hero span{position:absolute;left:12px;bottom:12px;background:var(--ink);color:var(--sun);font-weight:700;font-size:13px;padding:6px 10px;border-radius:999px}
+.ticket .photo{height:120px;border-radius:14px;background:#ddd center/cover no-repeat;margin:-6px -6px 14px;border:2px solid var(--ink)}
+.avbtn{background:none;border:0;padding:0;border-radius:50%}
+.avbtn.off .av{opacity:.35;border-style:dashed}
+.cardbtn{border:0;text-align:left;width:100%;font:inherit;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet{position:absolute;inset:0;background:rgba(20,20,20,.45);display:none;align-items:flex-end;z-index:5}
+.sheet.show{display:flex}
+.sheet>div{background:var(--paper);width:100%;border-radius:28px 28px 0 0;padding:22px 20px 28px;display:grid;gap:12px}
+.venue h3{font-size:16px}
+.deal{font-size:13px;color:#b32a10;font-weight:700}
+.vote{border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:8px 12px;font-weight:700;min-height:44px}
+.vote.on{background:var(--ink);color:var(--sun)}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tom);border-radius:6px}
+.ticket{background:var(--sun);border-radius:24px;padding:20px;position:relative;border:2px solid var(--ink)}
+.ticket::before,.ticket::after{content:"";position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.ticket::before{left:-12px;border-left-color:transparent;border-bottom-color:transparent;transform:rotate(45deg)}
+.ticket::after{right:-12px;border-right-color:transparent;border-top-color:transparent;transform:rotate(45deg)}
+.ticket hr{border:0;border-top:2px dashed var(--ink);margin:16px 0}
+.months{display:grid;gap:12px}
+.mrow{display:grid;grid-template-columns:42px minmax(0,1fr) 62px;gap:10px;align-items:center;font-size:13px;font-weight:700}
+.mbar{height:22px;background:var(--line);border-radius:6px;position:relative;overflow:hidden}
+.mbar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:6px}
+.mbar u{position:absolute;inset:0 auto 0 0;background:var(--tom);border-radius:6px;text-decoration:none}
+.legend{display:flex;gap:14px;font-size:13px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.share{background:var(--tom);color:var(--paper);border-radius:24px;padding:20px}
+.share .big{font-size:34px}
+.toast{position:absolute;left:20px;right:20px;bottom:74px;background:var(--ink);color:var(--sun);padding:12px 16px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+
+@media(max-width:600px){
+html,body{background:#fff}
+.wrap{display:block;padding:0;max-width:none}
+.side{display:none}
+.phone-col{position:static}
+.phone{width:100vw;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none}
+.notch{display:none}
+.screen{padding-top:calc(14px + env(safe-area-inset-top))}
+.tabs{padding-bottom:env(safe-area-inset-bottom)}
+.toast{bottom:calc(74px + env(safe-area-inset-bottom))}
+}
+</style>
+
+<section class="phone-col">
+<div class="phone" id="phone">
+<div class="notch"><span>9:41</span><i></i><span>5G</span></div>
+<div class="screen" id="screen"></div>
+<nav class="tabs" id="tabs" aria-label="App tabs">
+<button data-t="home">Plans</button>
+<button data-t="insights">Insights</button>
+<button data-t="venue">For venues</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+</div>
+</section>
+</div>
+
+<script>
+{
+const people=[
+{n:'Riya',c:'#ffe14d',you:true},
+{n:'Aman',c:'#9ad7ff',b:1500},
+{n:'Diksha',c:'#ffb3c7',b:950},
+{n:'Kabir',c:'#b9f0c9',b:1200},
+{n:'Sneha',c:'#ffd29a',b:2500}
+];
+const vibes=['Food','Chill','Games','Movie','Trip'];
+const dates=['Fri night','Sat','Sun brunch','Next weekend'];
+const venues=[
+{n:'Chai Tapri Social',t:'Café · 1.2 km',p:350,d:'Free bun maska for groups of 5+',img:'img/cafe.jpg',v:2},
+{n:'Rooftop Momo Co.',t:'Food · 2.0 km',p:480,d:'Group platter at ₹420 a head',img:'img/momo.jpg',v:1},
+{n:'Strike Zone Bowling',t:'Games · 3.4 km',p:650,d:'₹100 off before 6 pm',img:'img/bowling.jpg',v:1},
+{n:'Screen 9 Cinemas',t:'Movie · 2.6 km',p:380,d:'Student prices on Saturday',img:'img/cinema.jpg',v:0},
+{n:'Skyline Lounge',t:'Dinner · 4.1 km',p:1400,v:0},
+{n:'Go-Kart Arena',t:'Games · 9 km',p:1100,v:0},
+{n:'Sushi Tokyo Bar',t:'Dinner · 5.5 km',p:1800,v:0}
+];
+const goa={n:'Anjuna beach stay + scooters',p:6200,d:'Early-bird group rate locked',img:'img/goa.jpg'};
+const months=[
+{m:'Sep',budget:4000,spent:6350},
+{m:'Oct',budget:4000,spent:5600},
+{m:'Nov',budget:4000,spent:4300},
+{m:'Dec',budget:4000,spent:3650}
+];
+const demand=[
+{b:'Under ₹500',g:42},
+{b:'₹500–1,000',g:67},
+{b:'₹1,000–1,500',g:23},
+{b:'Over ₹1,500',g:9}
+];
+const scenes=[
+['home','Home: your plans'],
+['create','Start a plan'],
+['budget','Lock your secret budget'],
+['reveal','Group limit revealed'],
+['vote','Vote on places that fit'],
+['locked','Plan locked, bill split'],
+['insights','Peer-pressure report'],
+['venue','Venue side: demand']
+];
+
+const fresh=()=>({screen:'home',name:'Saturday hangout',vibe:'Food',date:'Sat',img:'img/cafe.jpg',mine:2000,locked:[],sealed:false,myVote:null,paid:['Aman','Kabir'],invited:people.map(p=>p.n),trip:false,nudged:false,deal:false,limit:4000});
+let S=fresh();
+
+const $=id=>document.getElementById(id);
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+const squad=()=>people.filter(p=>S.invited.includes(p.n));
+const cap=()=>Math.floor(Math.min(S.mine,...squad().filter(p=>!p.you).map(p=>p.b))/50)*50;
+const fits=()=>venues.filter(v=>v.p<=cap());
+const av=p=>`<span class="av" style="background:${p.c}">${p.n[0]}</span>`;
+const lockSvg=open=>`<svg width="110" height="110" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="110" rx="34" ry="6" fill="#e4dfcf"/><path d="M38 52V38a22 22 0 0 1 44 0${open?'v-6':'v14'}" fill="none" stroke="#141414" stroke-width="10" stroke-linecap="round" ${open?'transform="translate(18 -8)"':''}/><rect x="24" y="50" width="72" height="56" rx="14" fill="#ffe14d" stroke="#141414" stroke-width="4"/><rect x="28" y="54" width="64" height="12" rx="6" fill="#fff3a6"/><circle cx="60" cy="76" r="8" fill="#141414"/><rect x="56" y="78" width="8" height="14" rx="3" fill="#141414"/></svg>`;
+const back=to=>`<button class="back" data-go="${to}" aria-label="Back">‹</button>`;
+const me=`<button class="avbtn" data-sheet="profile" aria-label="Your profile">${av(people[0])}</button>`;
+
+let toastT;
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400)}
+
+const sheets={
+profile:()=>`<div class="row">${av(people[0])}<div class="grow"><h3 style="font-size:18px">Riya</h3><div class="label">7 plans this year · 0 awkward money talks</div></div></div>
+<div class="card"><div class="label">Your default monthly limit for plans</div><div class="big" style="font-size:30px;margin-top:4px">${rs(S.limit)}</div></div>
+<div class="two"><button class="ghost" data-limit="-500">− ₹500</button><button class="ghost" data-limit="500">+ ₹500</button></div>
+<button class="cta" data-close>Done</button>`,
+privacy:()=>`<h3 style="font-size:18px">How your budget stays secret</h3>
+<p style="margin:0;font-size:15px">Your number never leaves the plan. Friends and the planner see only the group limit, rounded down to the nearest ₹50. Individual numbers are deleted the moment the plan locks.</p>
+<p style="margin:0;font-size:15px">Venues only ever see group counts and price bands.</p>
+<button class="cta" data-close>Got it</button>`,
+calendar:()=>`<h3 style="font-size:18px">Add to calendar</h3>
+<div class="card"><b>${S.trip?'Goa, finally':S.name}</b><br><span class="label">${S.trip?'Jan 24–26':S.date} · ${winner().n}</span></div>
+<button class="cta" data-done="Added to your calendar">Add to Google Calendar</button>
+<button class="ghost" data-done="Added to your calendar">Add to Apple Calendar</button>`,
+plans:()=>`<h3 style="font-size:18px">Quick plan ideas under ${rs(cap())}</h3>
+${fits().slice(0,3).map(v=>`<div class="row"><span class="thumb" style="background-image:url(${v.img})"></span><span class="grow"><b>${v.n}</b><br><span class="label">${rs(v.p)} a head</span></span></div>`).join('')}
+<button class="cta" data-close data-go="create">Make one of these a plan</button>`
+};
+function openSheet(k){$('sheetBody').innerHTML=sheets[k]();$('sheet').classList.add('show');bindSheet()}
+function closeSheet(){$('sheet').classList.remove('show')}
+
+const views={
+home(){
+const sat=S.sealed?'Locked':'Budget needed';
+return `<div class="top"><div><div class="label">Hey Riya</div><h2>Your plans</h2></div>${me}</div>
+<button class="card dark cardbtn" data-go="insights"><div class="label">You avoided overspending this month</div><div class="big" style="color:var(--sun);margin-top:6px">${rs(months[3].budget-months[3].spent)}</div><div class="label" style="margin-top:6px">Peer-pressure tax down from ${rs(months[0].spent-months[0].budget)} in Sep · see report ›</div></button>
+<button class="plan" data-plan="sat"><span class="thumb" style="background-image:url(img/cafe.jpg)"></span><span class="grow"><b>${S.name}</b><br><span class="label">${S.vibe} · ${S.date}</span></span><span class="pill ${S.sealed?'done':'wait'}">${sat}</span></button>
+<button class="plan" data-plan="goa"><span class="thumb" style="background-image:url(img/goa.jpg)"></span><span class="grow"><b>Goa, finally</b><br><span class="label">Trip · Jan 24–26 · up to ₹6,500</span></span><span class="pill done">Locked</span></button>
+<button class="plan" data-plan="bday"><span class="thumb" style="background-image:url(img/birthday.jpg)"></span><span class="grow"><b>Kabir’s birthday dinner</b><br><span class="label">Food · Dec 21 · 3 of 5 budgets in</span></span><span class="pill wait">Your turn</span></button>
+<button class="cta" data-go="create">Start a plan</button>`;
+},
+create(){
+return `<div class="top">${back('home')}<h2>New plan</h2><span style="width:40px"></span></div>
+<div class="hero" style="background-image:url(${S.img})"><span>${S.vibe} plan</span></div>
+<label class="field"><span class="label">What’s the plan?</span><input type="text" id="pname" value="${S.name.replace(/"/g,'&quot;')}"></label>
+<div class="field"><span class="label">Vibe</span><div class="chips">${vibes.map(v=>`<button class="chip ${v===S.vibe?'on':''}" data-vibe="${v}">${v}</button>`).join('')}</div></div>
+<div class="field"><span class="label">When</span><div class="chips">${dates.map(v=>`<button class="chip ${v===S.date?'on':''}" data-date="${v}">${v}</button>`).join('')}</div></div>
+<div class="field"><span class="label">Squad · tap to invite or remove</span><div class="row">${people.map(p=>p.you?av(p):`<button class="avbtn ${S.invited.includes(p.n)?'':'off'}" data-inv="${p.n}" aria-label="Invite ${p.n}">${av(p)}</button>`).join('')}</div></div>
+<div class="card sun"><b>No one types a price here.</b><br><span style="font-size:14px">Everyone sets a secret budget next. The plan bends to fit the group.</span></div>
+<button class="cta" data-go="budget">Send to ${squad().length-1} friends</button>`;
+},
+budget(){
+const mineLocked=S.locked.includes('Riya');
+return `<div class="top">${back('create')}<h2>Secret budget</h2><button class="back" data-sheet="privacy" aria-label="How privacy works">?</button></div>
+<div class="lockart">${lockSvg(!mineLocked)}</div>
+<div style="text-align:center"><div class="label">Most I want to spend on “${S.name}”</div><div class="big" id="mineVal" style="margin-top:6px">${rs(S.mine)}</div></div>
+<input class="slider" type="range" id="mine" min="200" max="5000" step="50" value="${S.mine}" ${mineLocked?'disabled':''} aria-label="Your secret budget">
+<div class="chips">${[500,800,1200,2000].map(v=>`<button class="chip ${S.mine===v?'on':''}" data-amt="${v}" ${mineLocked?'disabled':''}>${rs(v)}</button>`).join('')}</div>
+<div class="card"><b>Only you can see this.</b> <span style="font-size:14px">Not your friends, not the planner. It’s deleted when the plan locks.</span></div>
+<div class="squad">${squad().map(p=>{const l=S.locked.includes(p.n);return `<div class="row">${av(p)}<span class="grow">${p.n}${p.you?' (you)':''}</span><span style="color:${l?'var(--ok)':'var(--mute)'}">${l?'Locked in':'Thinking…'}</span></div>`}).join('')}</div>
+${S.locked.length===squad().length?`<button class="cta alt pop" data-go="reveal">Reveal the group limit</button>`:`<button class="cta" id="lockBtn" ${mineLocked?'disabled':''}>${mineLocked?'Waiting for the squad…':'Lock it in'}</button>`}`;
+},
+reveal(){
+const n=fits().length,h=venues.length-n;
+return `<div class="top">${back('budget')}<h2>${S.name}</h2><span style="width:40px"></span></div>
+<div class="reveal pop"><div style="font-weight:700">Works for all ${squad().length} of you up to</div><div class="big">${rs(cap())}</div><div style="color:var(--paper);font-size:14px">per person</div></div>
+<button class="card cardbtn" data-sheet="privacy"><b>Nobody knows whose number set this.</b><br><span style="font-size:14px">It’s rounded down, and the individual budgets are already deleted. How it works ›</span></button>
+<div class="row card"><span class="big" style="font-size:30px">${n}</span><span class="grow" style="font-size:14px"><b>places fit the group</b><br>${h} pricier options were quietly left out</span></div>
+<button class="cta" data-go="vote">See places that fit</button>`;
+},
+vote(){
+const list=fits(),max=Math.max(1,...list.map(v=>v.v+(S.myVote===v.n?1:0)));
+return `<div class="top">${back('reveal')}<h2>Vote</h2><span class="pill">Under ${rs(cap())}</span></div>
+${list.length?list.map(v=>{const c=v.v+(S.myVote===v.n?1:0),on=S.myVote===v.n;return `<button class="venue" data-vote="${v.n}" aria-pressed="${on}"><span class="art" style="background-image:url(${v.img})"></span><span class="row"><span class="grow"><h3>${v.n}</h3><span class="label">${v.t} · ${rs(v.p)} a head</span></span><span class="vote ${on?'on':''}">${on?'Voted':'Vote'}</span></span><span class="deal">${v.d}</span><span class="row"><span class="bar grow"><i style="width:${c/max*100}%"></i></span><span style="font-size:13px;font-weight:700">${c} vote${c===1?'':'s'}</span></span></button>`}).join(''):`<div class="card">Nothing nearby fits ${rs(cap())} yet. Try a house party or a picnic plan.</div>`}
+<button class="cta" id="lockPlan" ${S.myVote?'':'disabled'}>${S.myVote?'Lock the plan':'Vote to lock the plan'}</button>`;
+},
+locked(){
+const w=winner(),share=w.p,n=S.trip?4:squad().length,total=share*n;
+const name=S.trip?'Goa, finally':S.name,when=S.trip?'Trip · Jan 24–26':`${S.vibe} · ${S.date}`;
+const paid=S.trip?people.slice(0,4).map(p=>p.n):S.paid;
+const pending=squad().filter(p=>!paid.includes(p.n)&&!p.you).map(p=>p.n);
+return `<div class="top">${back('home')}<h2>It’s pakka</h2><button class="back" data-sheet="calendar" aria-label="Add to calendar">+</button></div>
+<div class="ticket pop"><div class="photo" style="background-image:url(${w.img})"></div><div class="label" style="color:var(--ink)">${when}</div><h2 style="font-size:24px;margin-top:6px">${name}</h2><div style="font-weight:700;margin-top:6px">${w.n}</div><hr><div class="row"><div class="grow"><div class="label" style="color:var(--ink)">Your share</div><div class="big" style="font-size:34px">${rs(share)}</div></div><div style="text-align:right"><div class="label" style="color:var(--ink)">Total</div><b>${rs(total)}</b></div></div></div>
+${w.d?`<div class="deal">Deal applied: ${w.d}</div>`:''}
+<div class="squad">${(S.trip?people.slice(0,4):squad()).map(p=>{const pd=paid.includes(p.n);return `<div class="row">${av(p)}<span class="grow">${p.n}${p.you?' (you)':''}</span><span style="color:${pd?'var(--ok)':'var(--mute)'};font-size:13px;font-weight:700">${pd?'Paid':'Pending'}</span></div>`}).join('')}</div>
+${paid.includes('Riya')?(pending.length?`<button class="ghost" id="nudge" ${S.nudged?'disabled':''}>${S.nudged?'Reminder sent':'Remind '+pending.join(' & ')}</button>`:'')+`<button class="cta" data-go="insights">See your month</button>`:`<button class="cta alt" id="pay">Pay my share by UPI</button>`}
+<div class="label" style="text-align:center">Payment is simulated in this prototype</div>`;
+},
+insights(){
+const max=Math.max(...months.map(m=>m.spent)),tax=months.reduce((a,m)=>a+Math.max(0,m.spent-m.budget),0),saved=(months[0].spent-months[0].budget)-Math.max(0,months[3].spent-months[3].budget);
+return `<div class="top"><h2>Your month</h2>${me}</div>
+<div class="card dark"><div class="label">Peer-pressure tax since September</div><div class="big" style="color:var(--sun);margin-top:6px">${rs(tax)}</div><div class="label" style="margin-top:6px">Money spent on plans above the budget you set for yourself</div></div>
+<div class="legend"><span style="--c:var(--ink)">Within your budget</span><span style="--c:var(--tom)">Above it</span></div>
+<div class="months">${months.map(m=>{const inb=Math.min(m.spent,m.budget);return `<button class="mrow cardbtn" style="background:none;padding:0" data-month="${m.m}"><span>${m.m}</span><span class="mbar"><u style="width:${m.spent/max*100}%"></u><i style="width:${inb/max*100}%"></i></span><span style="text-align:right">${rs(m.spent)}</span></button>`}).join('')}</div>
+<div class="share"><div style="font-weight:700">Went LowKey in December</div><div class="big" style="margin:6px 0">${rs(saved)} saved</div><div style="font-size:14px">vs. September, with zero awkward money talks</div></div>
+<div class="two"><button class="ghost" data-sheet="profile">Set my limit</button><button class="cta" id="copyShare" style="padding:12px">Copy share text</button></div>
+<button class="ghost" data-sheet="plans">Ideas that fit my budget</button>`;
+},
+venue(){
+const max=Math.max(...demand.map(d=>d.g)),total=demand.reduce((a,d)=>a+d.g,0);
+return `<div class="top"><div><div class="label">LowKey for venues</div><h2>Chai Tapri Social</h2></div></div>
+<div class="hero" style="background-image:url(img/cafe.jpg)"><span>Listed · 4.6 group rating</span></div>
+<div class="card dark"><div class="label">Groups planning near you this Saturday</div><div class="big" style="color:var(--sun);margin-top:6px">${total}</div><div class="label" style="margin-top:6px">Groups of 4–8 people, by group limit per person</div></div>
+<div class="months">${demand.map(d=>`<div class="mrow" style="grid-template-columns:96px minmax(0,1fr) 34px"><span>${d.b}</span><div class="mbar"><i style="width:${d.g/max*100}%;background:${d.b.includes('500–')?'var(--tom)':'var(--ink)'}"></i></div><span style="text-align:right">${d.g}</span></div>`).join('')}</div>
+<div class="card sun"><b>Your sweet spot: ₹500–1,000 groups.</b><br><span style="font-size:14px">Offer a group deal at ₹480 a head to appear in 67 more plans.</span></div>
+<button class="cta ${S.deal?'':'alt'}" id="deal" ${S.deal?'disabled':''}>${S.deal?'Deal live: ₹480 a head':'Publish ₹480 group deal'}</button>
+<div class="card"><div class="row"><div class="grow"><div class="label">Pay only when a group books</div><b>₹15 per confirmed group</b></div><span class="pill done">Active</span></div></div>
+<div class="label">Venues see only group counts and price bands, never anyone’s personal budget.</div>`;
+}
+};
+
+function winner(){if(S.trip)return goa;const list=fits();if(!list.length)return venues[0];return list.slice().sort((a,b)=>(b.v+(S.myVote===b.n?1:0))-(a.v+(S.myVote===a.n?1:0)))[0]}
+
+function go(s){
+closeSheet();
+S.screen=s;
+const tab=['home','insights','venue'].includes(s)?s:'home';
+document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+document.querySelectorAll('#scenes button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+$('screen').innerHTML=views[s]();
+$('screen').scrollTop=0;
+bind($('screen'));
+}
+
+function simulateSquad(){
+squad().filter(p=>!p.you).forEach((p,i)=>setTimeout(()=>{if(!S.locked.includes(p.n)){S.locked.push(p.n);if(S.screen==='budget')go('budget')}},650*(i+1)));
+}
+function keepName(){const pn=$('pname');if(pn)S.name=pn.value||'Untitled plan'}
+const vibeImg={Food:'img/momo.jpg',Chill:'img/cafe.jpg',Games:'img/bowling.jpg',Movie:'img/cinema.jpg',Trip:'img/goa.jpg'};
+
+function bind(sc){
+sc.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+sc.querySelectorAll('[data-sheet]').forEach(b=>b.onclick=()=>openSheet(b.dataset.sheet));
+sc.querySelectorAll('[data-vibe]').forEach(b=>b.onclick=()=>{S.vibe=b.dataset.vibe;S.img=vibeImg[S.vibe];keepName();go('create')});
+sc.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{S.date=b.dataset.date;keepName();go('create')});
+sc.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>{const n=b.dataset.inv;keepName();if(S.invited.includes(n)){if(squad().length<=2)return toast('A plan needs at least one friend');S.invited=S.invited.filter(x=>x!==n)}else S.invited.push(n);go('create')});
+sc.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{const k=b.dataset.plan;
+if(k==='goa'){S.trip=true;go('locked')}
+else if(k==='bday'){S.trip=false;S.name='Kabir’s birthday dinner';S.vibe='Food';S.date='Dec 21';S.img='img/birthday.jpg';S.locked=['Aman','Diksha','Sneha'].filter(n=>S.invited.includes(n));S.sealed=false;go('budget')}
+else{S.trip=false;go(S.sealed?'locked':'budget')}});
+const pn=$('pname');if(pn)pn.oninput=()=>{S.name=pn.value||'Untitled plan'};
+const m=$('mine');if(m)m.oninput=()=>{S.mine=+m.value;$('mineVal').textContent=rs(S.mine);sc.querySelectorAll('[data-amt]').forEach(c=>c.classList.toggle('on',+c.dataset.amt===S.mine))};
+sc.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{S.mine=+b.dataset.amt;go('budget')});
+const lb=$('lockBtn');if(lb)lb.onclick=()=>{if(!S.locked.includes('Riya'))S.locked.push('Riya');toast('Locked. Your number stays with you.');go('budget');simulateSquad()};
+sc.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{S.myVote=S.myVote===b.dataset.vote?null:b.dataset.vote;go('vote')});
+const lp=$('lockPlan');if(lp)lp.onclick=()=>{S.sealed=true;S.trip=false;go('locked')};
+const pay=$('pay');if(pay)pay.onclick=()=>{S.paid.push('Riya');toast('Share paid by UPI');go('locked')};
+const nd=$('nudge');if(nd)nd.onclick=()=>{S.nudged=true;toast('Gentle reminder sent. No amounts mentioned.');go('locked')};
+const dl=$('deal');if(dl)dl.onclick=()=>{S.deal=true;toast('Deal live for ₹500–1,000 groups');go('venue')};
+sc.querySelectorAll('[data-month]').forEach(b=>b.onclick=()=>{const x=months.find(m=>m.m===b.dataset.month),over=x.spent-x.budget;toast(over>0?`${x.m}: ${rs(over)} above your ${rs(x.budget)} budget`:`${x.m}: ${rs(-over)} under budget`)});
+const cs=$('copyShare');if(cs)cs.onclick=async()=>{const txt='I went LowKey this month and stopped overspending on plans. Our squad sets secret budgets now, nobody has to say they are broke.';try{await navigator.clipboard.writeText(txt);toast('Copied. Paste it on your story.')}catch(e){toast('Copy is blocked in this viewer')}};
+}
+function bindSheet(){
+const sb=$('sheetBody');
+sb.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.go)go(b.dataset.go)});
+sb.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{closeSheet();toast(b.dataset.done)});
+sb.querySelectorAll('[data-limit]').forEach(b=>b.onclick=()=>{S.limit=Math.max(1000,S.limit+ +b.dataset.limit);openSheet('profile')});
+}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+
+function jump(s){
+S.trip=false;
+if(['reveal','vote','locked'].includes(s)&&S.locked.length<squad().length)S.locked=squad().map(p=>p.n);
+if(s==='locked'){if(!S.myVote)S.myVote=fits()[0]?.n||null;S.sealed=true}
+if(s==='vote'||s==='reveal')S.sealed=false;
+go(s);
+}
+
+$('scenes').innerHTML=scenes.map((s,i)=>`<button data-s="${s[0]}"><b>${i+1}</b>${s[1]}</button>`).join('');
+$('scenes').querySelectorAll('button').forEach(b=>b.onclick=()=>jump(b.dataset.s));
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.trip=false;go(b.dataset.t)});
+$('reset').onclick=()=>{S=fresh();go('home');toast('Demo reset')};
+go('home');
+}
+</script>
+</body>
